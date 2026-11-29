@@ -213,7 +213,7 @@ def process(session, candidate, post=False):
 def send_telegram(message):
     # No retries: retain the permanent claim on a timeout or uncertain response.
     response = requests.post('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage',
-                             data={'chat_id': CHAT_ID, 'text': message}, timeout=25)
+                             data={'chat_id': CHAT_ID, 'text': message, 'reply_markup': getattr(message, 'reply_markup', None)}, timeout=25)
     return response.status_code == 200
 
 

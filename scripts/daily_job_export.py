@@ -206,6 +206,12 @@ def main():
     args = parser.parse_args()
     try:
         summary = export_batch(args.post, period_end=args.window_end)
+        if args.post:
+            try:
+                from description_files import prune_expired
+                summary['expired_description_files_removed'] = prune_expired()
+            except Exception as exc:
+                print('::warning::Description file cleanup unavailable:', type(exc).__name__)
     except Exception as exc:
         # Database errors may contain URLs or payloads. Only expose the class.
         print('Daily export failed:', type(exc).__name__)

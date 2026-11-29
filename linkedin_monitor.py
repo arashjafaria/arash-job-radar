@@ -740,7 +740,7 @@ def send_telegram(text):
             url,
             data={
                 "chat_id": CHAT_ID,
-                "text": text,
+                "text": text, "reply_markup": getattr(text, "reply_markup", None),
                 "disable_web_page_preview": False,
             },
             timeout=20,

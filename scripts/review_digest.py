@@ -160,7 +160,7 @@ def send_telegram(message):
         raise RuntimeError("Missing Telegram configuration for reviewed job")
     response = requests.post(
         "https://api.telegram.org/bot" + token + "/sendMessage",
-        data={"chat_id": chat, "text": message, "disable_web_page_preview": True},
+        data={"chat_id": chat, "text": message, "reply_markup": getattr(message, "reply_markup", None), "disable_web_page_preview": True},
         timeout=20,
     )
     response.raise_for_status()
