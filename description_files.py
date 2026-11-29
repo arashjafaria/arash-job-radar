@@ -45,11 +45,11 @@ def _api(method, path, *, allowed=(200, 201, 204), **kwargs):
 
 
 def setup_bucket():
-    response = _api('GET', '/bucket/' + BUCKET, allowed=(200, 404))
-    if response.status_code == 404:
-        response = _api('POST', '/bucket', json={'id': BUCKET, 'name': BUCKET,
-            'public': False, 'file_size_limit': MAX_BYTES, 'allowed_mime_types': ['text/plain']})
-        response = _api('GET', '/bucket/' + BUCKET)
+    # Storage versions can report a missing bucket as HTTP 400 rather than
+    # 404. Create idempotently, then always verify the resulting private bucket.
+    _api('POST', '/bucket', allowed=(200, 201, 400, 409), json={'id': BUCKET, 'name': BUCKET,
+        'public': False, 'file_size_limit': MAX_BYTES, 'allowed_mime_types': ['text/plain']})
+    response = _api('GET', '/bucket/' + BUCKET)
     if response.json().get('public') is not False:
         raise StorageError('Description bucket must be private')
 

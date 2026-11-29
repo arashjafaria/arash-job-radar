@@ -49,6 +49,14 @@ class DescriptionButtonTests(unittest.TestCase):
         with patch.object(files,'_api',return_value=response):
             with self.assertRaises(files.StorageError):files.setup_bucket()
 
+    def test_bucket_creation_handles_existing_bucket_without_requiring_a_404(self):
+        created=Mock(status_code=200)
+        private=Mock(status_code=200);private.json.return_value={'public':False}
+        with patch.object(files,'_api',side_effect=[created,private]) as api:
+            files.setup_bucket()
+        self.assertEqual(api.call_args_list[0].args,('POST','/bucket'))
+        self.assertFalse(api.call_args_list[0].kwargs['json']['public'])
+
     def test_retention_only_removes_expired_files_owned_by_this_feature(self):
         folders=Mock();folders.json.return_value=[{'name':'2026-11-01'},{'name':'2026-11-28'},{'name':'other-folder'}]
         objects=Mock();objects.json.return_value=[{'name':'a'*64+'.txt'},{'name':'do-not-delete.pdf'}]
