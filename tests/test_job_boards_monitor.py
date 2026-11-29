@@ -89,9 +89,20 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(fetch.call_count,1)
         self.assertEqual(report['search_errors'][0]['http_status'],403)
 
+    def test_foreign_country_is_a_persisted_rejection_never_a_notification(self):
+        d=boards.parse_details(details_html(jobLocation={'address':{'addressLocality':'Vienna','addressCountry':'AT'}}),{'title':''})
+        with patch.object(boards,'get_job_record',return_value=None),patch.object(boards,'fetch_details',return_value=d),patch.object(boards,'save_job') as save,patch.object(boards,'update_job'),patch.object(boards,'record_decision') as record,patch.object(boards,'notify_job_once') as notify:
+            result=boards.process(None,{'source':'xing','job_id':'123456789','title':'Test Engineer','url':'https://www.xing.com/jobs/test-123456789'},True)
+        self.assertEqual(result['reason'],'outside_germany')
+        self.assertTrue(result['description_read'])
+        save.assert_called_once()
+        self.assertEqual(record.call_args.args[2],'reject')
+        notify.assert_not_called()
+
     def test_missing_description_and_foreign_countries_fail_closed(self):
         with self.assertRaises(ValueError):boards.parse_details(BeautifulSoup('<h1>Job</h1>','html.parser'),{'title':''})
-        with self.assertRaises(ValueError):boards.parse_details(details_html(jobLocation={'address':{'addressCountry':'AT'}}),{'title':''})
+        data=boards.parse_details(details_html(jobLocation={'address':{'addressCountry':'AT'}}),{'title':''})
+        self.assertEqual(boards.assess({},data,NOW)[1]['reason'],'outside_germany')
 
 
 if __name__=='__main__':unittest.main()

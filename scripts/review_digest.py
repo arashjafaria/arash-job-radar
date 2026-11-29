@@ -7,7 +7,7 @@ import requests
 from profile import MATCHER_REVISION
 from decisions import evaluate_details, record_decision
 from notifications import notify_job_once
-from supabase_store import _check_config, _request, update_job
+from supabase_store import _check_config, _request, update_job, get_job_record
 from review_priority import prioritize
 from title_policy import excluded_title_reason
 from delivery_policy import delivery_block_reason
@@ -119,13 +119,20 @@ def review(row):
         if freshness["reason"] in {"older_than_age_limit", "future_publication_date", "unknown_publication_date"}:
             return "reject", {"decision": "reject", "stage": "second_review", "reason": freshness["reason"]}, None
     if not details or not (details.get("description") or details.get("description_text")):
-        stored = row.get("decision_evidence") or {}
+        # The compact queue deliberately omits large descriptions. Load the
+        # old evidence only on this failure path; a failed read must not erase
+        # the last successful description or bypass saved keyword exclusions.
+        if isinstance(row.get("decision_evidence"), dict):
+            stored = row["decision_evidence"]
+        else:
+            stored = (get_job_record(row["source"], row["job_id"]) or {}).get("decision_evidence") or {}
         reason = keyword_block_reason(stored.get("description"), *(stored.get("requirements") or ()),
                                    *(stored.get("tasks") or ()))
         if reason:
             return "reject", {**stored, "decision": "reject", "stage": "second_review",
                               "reason": reason}, None
-        return "manual", {"decision": "manual", "stage": "second_review",
+        return "manual", {**stored, "decision": "manual", "stage": "second_review",
+                          "fresh_description_available": False,
                           "reason": "fresh job description unavailable; cannot verify requirements"}, None
     result = evaluate_details(row, details)
     if row["source"] == "alten":

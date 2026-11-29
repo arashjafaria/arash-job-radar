@@ -66,7 +66,7 @@ class DeliveryScopeTests(unittest.TestCase):
 
     def test_unknown_location_is_held_even_when_description_is_unavailable(self):
         job = {'source': 'linkedin', 'job_id': 'unknown', 'title': 'Test Engineer', 'location': 'Unresolved location'}
-        with patch.object(review_digest, 'fresh_details', return_value=None):
+        with patch.object(review_digest, 'fresh_details', return_value=None), patch.object(review_digest, 'get_job_record', return_value=None):
             decision, evidence, score = review_digest.review(job)
         self.assertEqual('manual', decision)
         with patch.object(review_digest, 'pending_reviews', return_value=[job]), \

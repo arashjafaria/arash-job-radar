@@ -145,7 +145,7 @@ class TestSecondReview(unittest.TestCase):
         notification.assert_not_called()
 
     def test_missing_description_is_manual_with_a_specific_reason(self):
-        with patch.object(review_digest, "fresh_details", return_value=None):
+        with patch.object(review_digest, "fresh_details", return_value=None), patch.object(review_digest, "get_job_record", return_value=None):
             decision, evidence, score = review_digest.review(JOB)
         self.assertEqual("manual", decision)
         self.assertIn("unavailable", evidence["reason"])
