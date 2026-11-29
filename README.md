@@ -249,3 +249,45 @@ roles with compatible domains and insufficient CV evidence enter review rather
 than receiving an invented automatic pass. No new AI/ML skills were added to
 the candidate profile. Synthetic regressions cover the role pattern; the actual
 Xiaomi advertisement was additionally assessed locally without posting.
+
+## Daily full-description document (29 November 2026)
+
+At 23:30 Europe/Berlin, `daily-job-export.yml` prepares a UTF-8 text file for the
+existing Arash Telegram chat. Each numbered job contains title, company,
+location, recorded publication date, application link, and the complete text
+currently stored in decision evidence. Missing or short descriptions are
+explicitly flagged; the export does not claim website completeness. Partial
+saved tasks/requirements are labelled separately when full text is unavailable.
+The file also includes a reusable CV-ranking prompt.
+
+Selection uses confirmed Telegram notification history during the last completed
+23:30-to-23:30 Berlin window, not publication dates or discovery dates. The
+window is start-inclusive/end-exclusive, and each source/job ID occurs once.
+New posting IDs stay distinct; cross-source notification protection is unchanged.
+The normal daily window is 24 hours. At daylight-saving transitions it follows
+consecutive local boundaries (23 or 25 actual hours) to avoid gaps/overlaps.
+
+This is a separate once-daily worker: it reads paginated compact delivery history
+and batches saved descriptions by source in groups of 100. It makes no source
+website calls, no AI/model calls, and no changes to job matching or individual
+notification histories. There is no new provider/API credential. The ledger in
+`scripts/daily_export_storage.sql` atomically reserves each daily document before
+one Telegram sendDocument attempt; claimed/delivered/uncertain periods are never
+automatically retried. A network interruption can lose that day's file, so this
+is at-most-once attempted delivery. No CV or job list is uploaded as a public
+Actions artifact.
+
+Deploy `scripts/daily_export_storage.sql` before posting. Then install
+`scripts/daily_export_schedule.sql`: its private invoker dispatcher checks
+Berlin time at minute 30 of each UTC hour and dispatches only at local 23:30.
+Existing scan schedules and Maryam's bot are untouched. The workflow has its own
+non-cancelling concurrency group and uses the existing Arash secrets. GitHub
+startup can add delivery delay after 23:30. The dispatcher pins the intended
+cutoff in the workflow input, so a delayed worker keeps its original window. Manual workflow runs default to a
+read-only preview of the latest completed window; posting needs input `post=true`.
+`python -m scripts.daily_job_export` is also a read-only preview; `--post` uses
+the durable document ledger. The first scheduled file covers the previous day
+through tonight's 23:30 cutoff; deployment does not backfill older daily files.
+
+Rollback: disable cron job `arash-daily-job-export` and revert this release.
+Retain the document ledger and all job notification history.
