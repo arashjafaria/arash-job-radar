@@ -139,6 +139,7 @@ def parse_details(soup, candidate):
     if isinstance(locations, dict):
         locations = [locations]
     addresses = []
+    outside_germany = False
     for item in locations:
         address = item.get('address') or {}
         if not isinstance(address, dict):
@@ -146,13 +147,14 @@ def parse_details(soup, candidate):
         country = address.get('addressCountry', '')
         if isinstance(country, dict):
             country = country.get('name', '')
-        if country and str(country).lower() not in {'de', 'deutschland', 'germany'}:
-            raise ValueError('Vacancy outside Germany')
+        if country and clean(country).lower() not in {'de', 'deutschland', 'germany'}:
+            outside_germany = True
         addresses.append(', '.join(clean(x) for x in (address.get('addressLocality'), address.get('addressRegion'), country) if x))
     return {'title': clean(posting.get('title')) or candidate['title'],
             'company': build_company(posting), 'location': ' / '.join(addresses),
             'date_posted': clean(posting.get('datePosted')),
             'valid_through': clean(posting.get('validThrough')),
+            'outside_germany': outside_germany,
             'employment_type': build_employment(posting),
             'description': description, **sections(raw)}
 
@@ -163,6 +165,8 @@ def fetch_details(session, candidate):
 
 def assess(candidate, details, now=None):
     now = now or datetime.now(timezone.utc)
+    if details.get('outside_germany'):
+        return 'reject', {'decision': 'reject', 'reason': 'outside_germany'}, None
     posted = parse_date(details['date_posted'])
     expiry = parse_date(details.get('valid_through'))
     if posted is None or not timedelta(0) <= now - posted <= timedelta(hours=24):

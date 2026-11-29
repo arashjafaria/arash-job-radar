@@ -291,3 +291,23 @@ through tonight's 23:30 cutoff; deployment does not backfill older daily files.
 
 Rollback: disable cron job `arash-daily-job-export` and revert this release.
 Retain the document ledger and all job notification history.
+
+## Saved-evidence retention and cost constraints (29 November 2026)
+
+A failed second-review source fetch now reads the previous decision evidence
+on demand, since the compact queue intentionally omits descriptions. The worker
+preserves the saved text/tasks/requirements and labels the result as unverified
+manual review. Cached FPGA/PCB exclusions are still checked. A failed database
+fallback read stops processing instead of overwriting evidence. Successful fresh
+fetches require no additional database read. Previously missing descriptions
+remain marked missing unless a subsequent legitimate source fetch recovers them.
+
+Public-board jobs with explicit non-German countries are recorded as geographic
+rejections rather than repeated parsing errors. They cannot notify Telegram.
+Incomplete/unreadable descriptions still remain genuine source errors, and
+Indeed's HTTP 403 remains visible without a paid access workaround.
+
+The user's no-additional-cost rule is recorded in AGENTS.md. Use existing
+accounts and included/free allowances only; no paid model APIs, credits,
+scraping services, larger runners, upgrades or paid fallbacks are authorized.
+The daily export continues to use only stored text and the existing bot.
