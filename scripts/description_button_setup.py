@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from description_files import setup_bucket, create_description_url, job_document, URL_TTL
+from description_files import setup_bucket, create_description_url, job_document, URL_TTL, StorageError
 from supabase_store import get_job_record, _request, HEADERS
 
 
@@ -35,7 +35,7 @@ def main():
         print(json.dumps({'private_bucket':True,'download_verified':True,'bytes':len(response.content),
                           'telegram_messages_sent':0,'job_id':args.job_id}))
     except Exception as exc:
-        print('Description button setup failed:',type(exc).__name__)
+        print('Description button setup failed:',str(exc) if isinstance(exc,StorageError) else type(exc).__name__)
         raise SystemExit(1) from None
 
 
