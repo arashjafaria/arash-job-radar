@@ -34,6 +34,7 @@ class TestNotificationDatabase(unittest.TestCase):
 
             db.execute((Path(__file__).parents[1] / 'scripts/allow_linkedin_reposts.sql').read_text())
             db.execute((Path(__file__).parents[1] / 'scripts/board_url_keys.sql').read_text())
+            db.execute((Path(__file__).parents[1] / 'scripts/daily_export_storage.sql').read_text())
 
     def setUp(self):
         with self.psycopg.connect(DSN, autocommit=True) as db:
@@ -41,6 +42,21 @@ class TestNotificationDatabase(unittest.TestCase):
             db.execute("DELETE FROM public.arash_notification_history WHERE job_id <> 'legacy-digest'")
             db.execute((Path(__file__).parents[1] / 'scripts/allow_linkedin_reposts.sql').read_text())
             db.execute((Path(__file__).parents[1] / 'scripts/board_url_keys.sql').read_text())
+            db.execute((Path(__file__).parents[1] / 'scripts/daily_export_storage.sql').read_text())
+
+    def test_daily_document_claim_has_one_winner_and_no_public_access(self):
+        period='2031-01-01T22:30:00Z'
+        def claim(i):
+            with self.psycopg.connect(DSN, autocommit=True) as db:
+                return db.execute("INSERT INTO public.arash_export_deliveries(period_end,token,outcome,job_count) VALUES (%s,%s,'claimed',40) ON CONFLICT (period_end) DO NOTHING RETURNING period_end",(period,str(i))).fetchone() is not None
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            self.assertEqual(list(pool.map(claim,range(8))).count(True),1)
+        with self.psycopg.connect(DSN, autocommit=True) as db:
+            self.assertFalse(db.execute("SELECT has_table_privilege('anon','public.arash_export_deliveries','SELECT')").fetchone()[0])
+            self.assertFalse(db.execute("SELECT has_table_privilege('authenticated','public.arash_export_deliveries','INSERT')").fetchone()[0])
+            db.execute("UPDATE public.arash_export_deliveries SET outcome='uncertain' WHERE period_end=%s",(period,))
+            self.assertFalse(claim(99))
+            db.execute("DELETE FROM public.arash_export_deliveries WHERE period_end=%s",(period,))
 
     def add_job(self, source="linkedin", job_id="same-id", title="Test Engineer", company="Example GmbH", location="Munich"):
         with self.psycopg.connect(DSN, autocommit=True) as db:
