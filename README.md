@@ -311,3 +311,36 @@ The user's no-additional-cost rule is recorded in AGENTS.md. Use existing
 accounts and included/free allowances only; no paid model APIs, credits,
 scraping services, larger runners, upgrades or paid fallbacks are authorized.
 The daily export continues to use only stored text and the existing bot.
+
+## Per-job description button (29 November 2026)
+
+New job alerts carry an inline "Full job description" button. It downloads one
+UTF-8 .txt file with the saved original description and application link from
+a private `arash-job-descriptions` bucket in the existing Supabase project.
+The signed download works for seven days; it exposes no database or bot key.
+Files missing source text are explicitly labelled. Large files above 256 KiB
+are not truncated; the original alert remains deliverable if a document fails.
+
+The shared notifier creates the file only after a successful permanent job
+reservation. Duplicate scans, rejected jobs and held locations create no file.
+This adds an upload and signing request only for an actual new notification,
+plus a saved-record lookup when the producer does not already supply text.
+No source website, AI API, extra server or paid provider is involved. The project
+had zero Storage objects before setup; this feature uses the existing included
+Storage allowance and never enables billing or upgrades. The daily export cleans
+up only this bucket's hashed files in UTC folders more than eight days old.
+Job descriptions in Postgres and both notification ledgers remain intact.
+
+All active senders, including the FERCHAU sender shared with ALTEN, forward the
+inline keyboard through the existing text-message interface. Document failures
+produce a sanitized warning and cannot trigger a second Telegram attempt.
+
+After merging, run `scripts/description_button_setup.sql` to install the private
+setup dispatcher, then invoke `radar_scheduler.setup_arash_description_buttons()`.
+Its workflow creates/verifies the private bucket and tests upload + signed
+retrieval against the reported agap2 job. It posts no Telegram message and stores
+that user's download link privately in existing decision evidence, guarded by the
+record's evaluation timestamp. Links are never printed in public Actions logs.
+Existing Telegram messages are not automatically edited or reposted; their
+saved text is still included in the daily export. Rollback reverts this release;
+retain all job history. The private files may expire independently of matching.

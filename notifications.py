@@ -4,6 +4,7 @@ Telegram has no idempotency key. Prefer a missed/uncertain notification to a
 duplicate: never release reservations or retry a Telegram request.
 """
 import uuid
+from description_files import with_description_button
 from delivery_policy import delivery_block_reason
 
 from supabase_store import save_job, update_job, claim_notification, finish_notification
@@ -57,7 +58,14 @@ def notify_job_once(job, message, sender):
         return False
     delivered = False
     try:
-        delivered = bool(sender(compact_message(message, job.get("url", ""))))
+        prepared = compact_message(message, job.get("url", ""))
+        try:
+            prepared = with_description_button(prepared, job)
+        except Exception as exc:
+            # A document failure must not lose the job alert or retry a claim.
+            # Do not print Storage response bodies, signed URLs or credentials.
+            print("::warning::Description button unavailable:", type(exc).__name__)
+        delivered = bool(sender(prepared))
         return delivered
     finally:
         # A failed finish cannot cause a second post: the claim already exists.

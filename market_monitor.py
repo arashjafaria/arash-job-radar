@@ -518,7 +518,7 @@ def send_telegram(text):
 
     response = requests.post(
         "https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage",
-        data={"chat_id": CHAT_ID, "text": text, "disable_web_page_preview": False},
+        data={"chat_id": CHAT_ID, "text": text, "reply_markup": getattr(text, "reply_markup", None), "disable_web_page_preview": False},
         timeout=25,
     )
     print("  Telegram:", response.status_code)

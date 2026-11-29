@@ -366,7 +366,7 @@ def send_telegram(message):
         raise RuntimeError("Missing Telegram configuration")
     # One attempt only. The permanent reservation blocks retries after timeout.
     response = requests.post("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage",
-        data={"chat_id": CHAT_ID, "text": message, "disable_web_page_preview": True}, timeout=20)
+        data={"chat_id": CHAT_ID, "text": message, "reply_markup": getattr(message, "reply_markup", None), "disable_web_page_preview": True}, timeout=20)
     response.raise_for_status()
     return response.json().get("ok") is True
 
