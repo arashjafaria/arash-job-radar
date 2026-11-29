@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS public.arash_export_deliveries (
 ALTER TABLE public.arash_export_deliveries ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.arash_export_deliveries FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.arash_export_deliveries TO service_role;
-DROP POLICY IF EXISTS export_service_only ON public.arash_export_deliveries;
-CREATE POLICY export_service_only ON public.arash_export_deliveries
-  FOR ALL TO service_role USING (true) WITH CHECK (true);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
+                 AND tablename='arash_export_deliveries' AND policyname='export_service_only') THEN
+    CREATE POLICY export_service_only ON public.arash_export_deliveries
+      FOR ALL TO service_role USING (true) WITH CHECK (true);
+  END IF;
+END $$;
