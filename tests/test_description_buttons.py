@@ -66,26 +66,20 @@ class DescriptionButtonTests(unittest.TestCase):
         self.assertEqual(api.call_args.kwargs['json']['prefixes'],['2026-11-01/'+'a'*64+'.txt'])
 
     def test_duplicate_job_never_uploads_or_sends(self):
-        with patch.object(notifications,'save_job'),patch.object(notifications,'update_job'),patch.object(notifications,'claim_notification',return_value=False),patch.object(notifications,'with_description_button') as button:
+        with patch.object(notifications,'save_job'),patch.object(notifications,'update_job'),patch.object(notifications,'claim_notification',return_value=False),patch.object(files,'_api') as storage:
             sender=Mock()
             self.assertFalse(notifications.notify_job_once(JOB,'alert',sender))
-        button.assert_not_called();sender.assert_not_called()
+        storage.assert_not_called();sender.assert_not_called()
 
-    def test_claim_precedes_document_creation_and_single_telegram_send(self):
+    def test_plain_alert_is_claimed_once_without_storage_calls(self):
         events=[]
-        with patch.object(notifications,'save_job'),patch.object(notifications,'update_job'),patch.object(notifications,'claim_notification',side_effect=lambda *a:events.append('claim') or True),patch.object(notifications,'with_description_button',side_effect=lambda text,job:events.append('file') or files.JobAlert(text,'https://project.invalid/download')),patch.object(notifications,'finish_notification'):
+        with patch.object(notifications,'save_job'),patch.object(notifications,'update_job'),patch.object(notifications,'claim_notification',side_effect=lambda *a:events.append('claim') or True),patch.object(files,'_api') as storage,patch.object(notifications,'finish_notification'):
             sender=Mock(side_effect=lambda text:events.append('send') or True)
             self.assertTrue(notifications.notify_job_once(JOB,'alert',sender))
-        self.assertEqual(events,['claim','file','send'])
-        self.assertEqual(str(sender.call_args.args[0]),'alert')
-        self.assertIn('Full job description',sender.call_args.args[0].reply_markup)
-
-    def test_document_failure_does_not_lose_or_duplicate_the_job_alert(self):
-        with patch.object(notifications,'save_job'),patch.object(notifications,'update_job'),patch.object(notifications,'claim_notification',side_effect=[True,False]),patch.object(notifications,'with_description_button',side_effect=files.StorageError('unavailable')),patch.object(notifications,'finish_notification'):
-            sender=Mock(return_value=True)
-            self.assertTrue(notifications.notify_job_once(JOB,'alert',sender))
-            self.assertFalse(notifications.notify_job_once(JOB,'alert',sender))
-        sender.assert_called_once_with('alert')
+        self.assertEqual(events,['claim','send'])
+        self.assertEqual(type(sender.call_args.args[0]),str)
+        self.assertFalse(hasattr(sender.call_args.args[0],'reply_markup'))
+        storage.assert_not_called()
 
     def test_all_active_text_senders_forward_the_inline_keyboard(self):
         import alten_monitor, bmw_monitor, job_boards_monitor, linkedin_monitor, market_monitor, public_sources_monitor

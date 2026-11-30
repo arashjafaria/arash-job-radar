@@ -16,7 +16,10 @@ def fit_decision(title, score, breakdown):
     if breakdown.get("hard_reject_reason"):
         return "reject", breakdown["hard_reject_reason"]
     if breakdown.get("review_required"):
-        missing = []
+        screening = breakdown.get('screening') or {}
+        missing = (['verify role/eligibility: ' + ', '.join(screening.get('title_concerns') or
+                   [flag for flag in screening.get('flags', {}) if flag.endswith('_CHECK')])]
+                   if screening.get('review_required') else [])
         if not breakdown.get("requirements_evidence"):
             missing.append("no classified requirements")
         if not breakdown.get("core_evidence"):

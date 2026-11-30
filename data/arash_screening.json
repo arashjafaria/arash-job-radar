@@ -1,0 +1,336 @@
+{
+  "_version": "2026-11-30-context-screening",
+  "_how_to_apply": [
+    "Additional screening layer; never replaces existing language, geography, CAD, FPGA, PCB, contract, experience or duplicate rules.",
+    "Title signals never auto-approve or bypass exclusions. Broad or ambiguous titles are review flags.",
+    "Formal requirements require local sentence context; optional/negated requirements do not exclude. Clearance alone is a flag.",
+    "Domain exclusion uses specific role titles or explicit core duties, never employer boilerplate.",
+    "Flags affect review priority, not compatibility scores."
+  ],
+  "flags": {
+    "DEFENCE_CHECK": {
+      "_meaning": "Apply only if nationality/clearance is not stated; ask in first call.",
+      "terms": [
+        "defence",
+        "defense",
+        "verteidigung",
+        "rüstung",
+        "wehrtechnik",
+        "bundeswehr",
+        "military",
+        "militär",
+        "naval",
+        "marine",
+        "luftverteidigung",
+        "air defence",
+        "electronic warfare",
+        "sigint",
+        "comint",
+        "funkerfassung",
+        "signalerfassung",
+        "missionssoftware",
+        "mission software",
+        "export control",
+        "exportkontrolle",
+        "itar",
+        "ear ",
+        "helsing",
+        "mbda",
+        "hensoldt",
+        "quantum systems",
+        "rheinmetall",
+        "knds",
+        "diehl defence",
+        "airbus defence",
+        "renk"
+      ]
+    },
+    "AGENCY_PLACEMENT": {
+      "_meaning": "Temporary agency work: check salary, client, project length before relocating.",
+      "terms": [
+        "arbeitnehmerüberlassung",
+        "zeitarbeit",
+        "personalüberlassung",
+        "überlassung",
+        "temporary staffing"
+      ]
+    },
+    "TECHNICIAN_LEVEL": {
+      "_meaning": "Technician qualification mentioned; no salary or seniority inferred.",
+      "terms": [
+        "techniker",
+        "staatlich geprüfter",
+        "meister",
+        "abgeschlossene ausbildung",
+        "ausbildung im kfz",
+        "mechatroniker/in"
+      ]
+    },
+    "SENIOR_OR_LEAD": {
+      "_meaning": "May require 5+ years or leadership.",
+      "terms": [
+        "senior",
+        "lead",
+        "principal",
+        "teamleiter",
+        "mindestens 5 jahre",
+        "5+ years",
+        "7+ years",
+        "mehrjährige führungserfahrung",
+        "führungserfahrung"
+      ]
+    },
+    "GERMAN_VERY_GOOD": {
+      "_meaning": "Language warning only; existing mandatory fluent/C1/C2 exclusion still applies.",
+      "terms": [
+        "sehr gute deutsch",
+        "fließend deutsch",
+        "fließende deutsch",
+        "deutsch fließend",
+        "sehr gutes deutsch"
+      ]
+    },
+    "POWERTRAIN_CALIBRATION": {
+      "_meaning": "Tool signals powertrain/calibration, not his field.",
+      "terms": [
+        "inca",
+        "canape",
+        "concerto",
+        "uniplot",
+        "applikation motor",
+        "verbrennungsmotor"
+      ]
+    },
+    "WEB_IT_TESTING": {
+      "_meaning": "Web/IT test stack, weak fit unless he learns it.",
+      "terms": [
+        "selenium",
+        "playwright",
+        "cypress",
+        "testng",
+        "junit",
+        "ranorex",
+        "pega"
+      ]
+    },
+    "EFK_REQUIRED": {
+      "_meaning": "Check required electrical qualification; no candidate certification inferred.",
+      "terms": [
+        "bestellte elektrofachkraft",
+        "elektrofachkraft (efk)",
+        "anerkannte elektrofachkraft"
+      ]
+    },
+    "GOOD_SIGNAL": {
+      "_meaning": "Strong technical match words (his tools/domain): show these jobs first.",
+      "terms": [
+        "hil",
+        "hardware-in-the-loop",
+        "ecu-test",
+        "canoe",
+        "capl",
+        "uds",
+        "doip",
+        "some/ip",
+        "can-fd",
+        "automotive ethernet",
+        "steuergerät",
+        "adas",
+        "radar",
+        "integrationstest",
+        "systemtest",
+        "pytest",
+        "ros 2",
+        "carla",
+        "sotif",
+        "dspace",
+        "vector"
+      ]
+    }
+  },
+  "positive_title_signals": [
+    "hil",
+    "sil",
+    "hardware-in-the-loop",
+    "software-in-the-loop",
+    "test",
+    "prüf",
+    "validier",
+    "validation",
+    "verifikation",
+    "verification",
+    "v&v",
+    "integration",
+    "inbetriebnahme",
+    "commissioning",
+    "steuergerät",
+    "ecu",
+    "adas",
+    "autonom",
+    "automated driving",
+    "radar",
+    "lidar",
+    "sensor",
+    "robot",
+    "ros",
+    "simulation",
+    "carla",
+    "scenario",
+    "szenario",
+    "sotif",
+    "diagnose",
+    "diagnostic"
+  ],
+  "review_title_groups": {
+    "_reason": "Broad adjacent careers require checking actual duties; these terms alone never hard-reject.",
+    "mechanical_cad_design": [
+      "konstrukteur",
+      "konstruktion",
+      "mechanical design",
+      "design engineer",
+      "cad",
+      "creo",
+      "catia",
+      "solidworks",
+      "siemens nx",
+      "optomechan",
+      "glasfaser",
+      "fiber optic",
+      "fibre optic"
+    ],
+    "process_pharma_lifescience": [
+      "gmp",
+      "pharma",
+      "life science",
+      "reinmedien",
+      "verfahrenstechnik",
+      "process engineer",
+      "prozessingenieur",
+      "computer system validation",
+      "qualifizierungsingenieur",
+      "plasma",
+      "abgasreinigung"
+    ],
+    "chip_design": [
+      "asic",
+      "soc",
+      "fpga",
+      "verilog",
+      "systemverilog",
+      "uvm",
+      "digital verification",
+      "chip design",
+      "halbleiterdesign"
+    ],
+    "pure_software_development": [
+      "softwareentwickler",
+      "software developer",
+      "softwareentwicklung",
+      "software engineer",
+      "embedded software developer",
+      "firmware",
+      "backend",
+      "frontend",
+      "full stack",
+      "fullstack",
+      "java",
+      "c++ developer",
+      "angular",
+      "typescript",
+      "web developer"
+    ],
+    "data_ai_research": [
+      "data engineer",
+      "data scientist",
+      "data analyst",
+      "ai research",
+      "research engineer",
+      "research scientist",
+      "machine learning engineer",
+      "applied ai engineer"
+    ],
+    "requirements_quality_management": [
+      "requirements engineer",
+      "anforderungsmanager",
+      "quality coach",
+      "quality management",
+      "qualitätsmanagement",
+      "qm-",
+      "supplier quality",
+      "lieferantenqualität",
+      "functional safety engineer",
+      "safety manager",
+      "ram engineer",
+      "reliability engineer"
+    ],
+    "hydraulics_mechanics_powertrain": [
+      "hydraulik",
+      "hydraulic",
+      "hydrostat",
+      "fluidtechnik",
+      "ventil",
+      "valve",
+      "pneumatik",
+      "vibration",
+      "schwingung",
+      "batteriezelle",
+      "battery cell",
+      "zellchemie",
+      "kabelsatz",
+      "leitungssatz",
+      "wiring harness"
+    ],
+    "production_assembly": [
+      "production engineer",
+      "produktionsingenieur",
+      "fertigungsplan",
+      "final assembly",
+      "montage",
+      "monteur",
+      "operator",
+      "industrial engineer"
+    ],
+    "sales_consulting_management": [
+      "vertrieb",
+      "sales",
+      "key account",
+      "field application",
+      "business development",
+      "consultant",
+      "berater",
+      "sap",
+      "erp",
+      "bereichsleiter",
+      "abteilungsleiter",
+      "head of",
+      "director",
+      "chief engineer",
+      "geschäftsführer",
+      "vp ",
+      "application engineer"
+    ],
+    "vehicle_inspection_trades": [
+      "hauptuntersuchung",
+      "kfz-sachverständig",
+      "kfz sachverständig",
+      "prüfingenieur fahrzeuge",
+      "mechatroniker",
+      "elektroniker für",
+      "kfz-mechaniker"
+    ],
+    "student_entry": [
+      "werkstudent",
+      "working student",
+      "praktikum",
+      "internship",
+      "praktikant",
+      "abschlussarbeit",
+      "masterarbeit",
+      "bachelorarbeit",
+      "trainee",
+      "ausbildung zum",
+      "duales studium"
+    ]
+  },
+  "_formal_policy": "Sentence-aware formal and domain conditions are implemented in screening_policy.py; existing hard filters remain in their dedicated modules."
+}

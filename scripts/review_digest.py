@@ -10,6 +10,7 @@ from notifications import notify_job_once
 from supabase_store import _check_config, _request, update_job, get_job_record
 from review_priority import prioritize
 from title_policy import excluded_title_reason
+from screening_policy import screen_job
 from delivery_policy import delivery_block_reason
 from description_policy import keyword_block_reason
 
@@ -128,6 +129,9 @@ def review(row):
             stored = (get_job_record(row["source"], row["job_id"]) or {}).get("decision_evidence") or {}
         reason = keyword_block_reason(stored.get("description"), *(stored.get("requirements") or ()),
                                    *(stored.get("tasks") or ()))
+        reason = reason or screen_job(row.get('title', '') or stored.get('title', ''),
+            stored.get('description', ''), stored.get('requirements') or (),
+            stored.get('tasks') or ())['reject_reason']
         if reason:
             return "reject", {**stored, "decision": "reject", "stage": "second_review",
                               "reason": reason}, None
@@ -190,7 +194,7 @@ def main():
             continue
         notification_job = {**row, "title": evidence.get("title") or row.get("title", ""),
                             "location": evidence.get("location") or row.get("location", ""),
-                            "description": evidence.get("description", "")}
+                            "description": evidence.get("description", ""), "_decision_evidence": evidence}
         blocked = delivery_block_reason(notification_job)
         if blocked:
             update_job(row["source"], row["job_id"], match_score=score,

@@ -1893,12 +1893,24 @@ def evaluate_fit(
     gates_pass = normal_pass
 
     from description_policy import description_block_reason
-    block_reason = description_block_reason(description, requirements, tasks)
+    from screening_policy import screen_job
+    screening = screen_job(title, description, requirements, tasks)
+    block_reason = (description_block_reason(description, requirements, tasks)
+                    or screening['reject_reason'])
+    if screening['review_required'] and (gates_pass or review_required):
+        review_required = not bool(block_reason)
+        gates_pass = exceptional_fit_pass = False
+        warnings.append('⚠️ Verify role/eligibility: ' + ', '.join(screening['title_concerns'] or
+                        [flag for flag in screening['flags'] if flag.endswith('_CHECK')]))
+    for flag in screening['flags']:
+        warnings.append('⚠️ ' + flag)
+
     if block_reason:
         gates_pass = review_required = exceptional_fit_pass = False
 
     breakdown = {
         "hard_reject_reason": block_reason,
+        "screening": screening,
         "requirements": requirement_fit,
         "core_requirements": core_fit,
         "responsibilities": responsibility_fit,
@@ -2193,7 +2205,7 @@ def german_requirement(text):
     qualifier = (r"\b(?:[bc][12](?:\s*(?:/|or|oder|bis|-)\s*[bc][12])*|"
                  r"native|muttersprache|muttersprachlich(?:e[nrms]?)?|"
                  r"fluent|fluency|fließend(?:e[nrms]?)?|fliessend(?:e[nrms]?)?|"
-                 r"verhandlungssicher(?:heit|e[nrms]?)?|very good|sehr gut(?:e[nrms]?)?)\b")
+                 r"verhandlungssicher(?:heit|e[nrms]?)?|excellent|exzellent(?:e[nrms]?)?|very good|sehr gut(?:e[nrms]?)?)\b")
     patterns = [rf"(?P<q>{qualifier}){connector}{languages}",
                 rf"{languages}{connector}(?P<q>{qualifier})"]
     optional = (r"\b(?:optional|preferred|preferably|ideally|desirable|advantage|beneficial|bonus|"

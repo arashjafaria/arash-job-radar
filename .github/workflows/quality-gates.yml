@@ -7,6 +7,7 @@ on:
       - improve/regression-safety-and-market-validation
     paths:
       - "*.py"
+      - "data/**"
       - "tests/**"
       - "scripts/**"
       - ".github/workflows/quality-gates.yml"
