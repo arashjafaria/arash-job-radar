@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 
-VERSION = 2
+VERSION = 3
 
 
 def percent(value):
@@ -27,7 +27,14 @@ def build_priority(evidence):
         "requirements_fit": round(15 * percent(b.get("requirements")) / 100 * coverage, 2),
         "confidence": round(10 * coverage, 2),
     }
-    return {"version": VERSION, "base": round(sum(components.values()), 2),
+    screening = b.get('screening') or {}
+    flags = screening.get('flags') or {}
+    # Signals only order existing reviews; never alter compatibility or gates.
+    if flags.get('GOOD_SIGNAL'):
+        components['technical_signals'] = min(5, len(flags['GOOD_SIGNAL']))
+    if screening.get('title_concerns') or flags.get('WEB_IT_TESTING'):
+        components['adjacent_field'] = -10
+    return {"version": VERSION, "base": max(0, min(85, round(sum(components.values()), 2))),
             "known": True, "components": components}
 
 

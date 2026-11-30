@@ -8,7 +8,12 @@ FPGA_REASON = "FPGA mentioned in job description"
 
 
 PCB_REASON = "PCB design mentioned in job description"
-_PCB_DESIGN = re.compile(r"\bpcb[\s\-‐‑‒–—]+design\w*\b")
+_PCB_DESIGN = re.compile(
+    r"\bpcb[\s\-‐‑‒–—]+(?:design\w*|layout\w*|entwickl\w*|entwurf)\b"
+    r"|\b(?:design(?:ing|ed)?|layout|entwickl\w*|entwurf)\s+(?:(?:of|a|an|the|new|complex|von|einer?|der)\s+){0,5}pcbs?\b"
+    r"|\b(?:design(?:ing)?|layout|entwurf|entwicklung)\s+(?:of |von )?(?:printed circuit boards?|leiterplatten|platinen)\b"
+    r"|\b(?:leiterplatten|platinen)[\s-]*(?:design\w*|layout\w*|entwickl\w*|entwurf)\b"
+)
 
 
 def keyword_block_reason(*texts):
