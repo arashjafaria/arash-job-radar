@@ -4,7 +4,7 @@ RETURNS bigint LANGUAGE plpgsql SECURITY INVOKER
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE github_token text; request_id bigint;
 BEGIN
-  IF NOT manual AND to_char(now() AT TIME ZONE 'Europe/Berlin','HH24:MI') <> '23:30' THEN
+  IF NOT manual AND to_char(now() AT TIME ZONE 'Europe/Berlin','HH24:MI') NOT IN ('11:30','23:30') THEN
     RETURN NULL;
   END IF;
   SELECT decrypted_secret INTO github_token FROM vault.decrypted_secrets
@@ -17,7 +17,7 @@ BEGIN
     body := jsonb_build_object('ref','main','inputs',
       jsonb_build_object('post', CASE WHEN send_file THEN 'true' ELSE 'false' END,
         'window_end', CASE WHEN manual THEN '' ELSE
-          (((now() AT TIME ZONE 'Europe/Berlin')::date + time '23:30') AT TIME ZONE 'Europe/Berlin')::text END))
+          (date_trunc('minute', now() AT TIME ZONE 'Europe/Berlin') AT TIME ZONE 'Europe/Berlin')::text END))
   ) INTO request_id;
   RETURN request_id;
 END $$;
