@@ -13,28 +13,27 @@ class DailyExportTests(unittest.TestCase):
         self.url_patch.start()
         self.addCleanup(self.url_patch.stop)
 
-    def test_berlin_boundary_before_after_and_exact_cutoff(self):
-        for stamp, date in [('2026-11-29T22:29:59+00:00','2026-11-28'),
-                            ('2026-11-29T22:30:00+00:00','2026-11-29'),
-                            ('2026-11-30T02:00:00+00:00','2026-11-29')]:
-            start,end=export.export_window(datetime.fromisoformat(stamp))
-            self.assertEqual(end.date().isoformat(),date)
-            self.assertEqual((end.hour,end.minute),(23,30))
-            self.assertEqual((start.hour,start.minute),(23,30))
+    def test_halfday_boundaries_are_contiguous(self):
+        for stamp,hour in [('2026-12-01T10:29:00Z',23),('2026-12-01T10:30:00Z',11),
+                           ('2026-12-01T22:29:00Z',11),('2026-12-01T22:30:00Z',23)]:
+            now=datetime.fromisoformat(stamp.replace('Z','+00:00'))
+            start,end=export.export_window(now)
+            self.assertEqual(end.hour,hour)
+            self.assertEqual((end-start).total_seconds()/3600,12)
+            self.assertEqual(export.export_window(start)[1],start)
 
-    def test_dst_uses_consecutive_local_days_without_a_gap_or_overlap(self):
-        for stamp,hours in [('2026-03-29T22:00:00+00:00',23),('2026-10-25T23:00:00+00:00',25)]:
-            start,end=export.export_window(datetime.fromisoformat(stamp))
-            elapsed=(end.astimezone(timezone.utc)-start.astimezone(timezone.utc)).total_seconds()/3600
-            self.assertEqual(elapsed,hours)
-            _,previous_end=export.export_window(start)
-            self.assertEqual(previous_end,start)
+    def test_dst_halfdays_have_no_gap_or_overlap(self):
+        for stamp,hours in [('2026-03-29T10:00:00Z',11),('2026-10-25T11:00:00Z',13)]:
+            start,end=export.export_window(datetime.fromisoformat(stamp.replace('Z','+00:00')))
+            self.assertEqual((end.astimezone(timezone.utc)-start.astimezone(timezone.utc)).total_seconds()/3600,hours)
+            self.assertEqual(export.export_window(start)[1],start)
 
     def test_delayed_worker_keeps_original_scheduled_window(self):
         now=datetime.fromisoformat('2026-12-02T01:00:00+00:00')
         start,end=export.export_window(now,'2026-11-29T22:30:00+00:00')
         self.assertEqual(end.date().isoformat(),'2026-11-29')
-        self.assertEqual(start.date().isoformat(),'2026-11-28')
+        self.assertEqual(start.date().isoformat(),'2026-11-29')
+        self.assertEqual(start.hour,11)
         for invalid in ('2027-01-01T22:30:00Z','2026-11-29T22:00:00Z','2026-11-29T23:30:00'):
             with self.assertRaises(ValueError):export.export_window(now,invalid)
 

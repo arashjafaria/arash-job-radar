@@ -28,14 +28,14 @@ def export_window(now=None, period_end=None):
         if end.tzinfo is None:
             raise ValueError('Export cutoff must include a timezone')
         end = end.astimezone(BERLIN)
-        if (end.hour,end.minute,end.second,end.microsecond) != (23,30,0,0) or end > local:
-            raise ValueError('Export cutoff must be a completed Berlin 23:30 boundary')
+        if end.hour not in (11,23) or (end.minute,end.second,end.microsecond) != (30,0,0) or end > local:
+            raise ValueError('Export cutoff must be a completed Berlin 11:30 or 23:30 boundary')
     else:
-        end = local.replace(hour=23, minute=30, second=0, microsecond=0)
+        end = local.replace(hour=23 if local.hour >= 23 else 11, minute=30, second=0, microsecond=0)
         if local < end:
-            end -= timedelta(days=1)
-    # Consecutive Berlin boundaries avoid missing/repeating an hour at DST.
-    return end - timedelta(days=1), end
+            end -= timedelta(hours=12)
+    # Wall-clock half-days stay contiguous across DST (11/13 actual hours).
+    return end - timedelta(hours=12), end
 
 
 def iso(value):
@@ -100,7 +100,7 @@ def apply_url(job):
 
 def render_document(jobs, start, end):
     missing = sum(not (job.get('description') or '').strip() for job in jobs)
-    lines = ['ARASH JOB RADAR — DAILY APPLICATION BATCH',
+    lines = ['ARASH JOB RADAR — 12-HOUR APPLICATION BATCH',
              f'Alert window: {start:%Y-%m-%d %H:%M %Z} to {end:%Y-%m-%d %H:%M %Z} (end exclusive)',
              f'Jobs: {len(jobs)} | Missing saved descriptions: {missing}', '',
              'SUGGESTED REQUEST TO CHATGPT / CLAUDE',
@@ -171,7 +171,7 @@ def export_batch(post=False, now=None, output_dir='.', period_end=None):
     start, end = export_window(now, period_end)
     jobs = read_jobs(start, end)
     document = render_document(jobs, start, end)
-    path = Path(output_dir) / f'Arash_jobs_{end:%Y-%m-%d}_2330_Berlin.txt'
+    path = Path(output_dir) / f'Arash_jobs_{end:%Y-%m-%d_%H%M}_Berlin.txt'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(document, encoding='utf-8')
     if path.stat().st_size > 45 * 1024 * 1024:
@@ -188,7 +188,7 @@ def export_batch(post=False, now=None, output_dir='.', period_end=None):
         return {**result, 'outcome': 'already_reserved'}
     delivered = False
     try:
-        caption = (f'Arash — daily jobs | {start:%d %b %H:%M}–{end:%d %b %H:%M} Berlin\n'
+        caption = (f'Arash — 12-hour jobs | {start:%d %b %H:%M}–{end:%d %b %H:%M} Berlin\n'
                    f'{len(jobs)} jobs • {result["missing_descriptions"]} missing descriptions\n'
                    'Upload this file with your master CV to rank the opportunities.')
         delivered = bool(send_document(path, caption))

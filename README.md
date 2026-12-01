@@ -334,3 +334,10 @@ are not edited or reposted. The separate daily text export remains at 23:30
 Europe/Berlin for the preceding completed 24-hour calendar window.
 
 Rollback: revert this release without clearing either notification ledger.
+
+## Twice-daily exports (1 December 2026)
+
+The saved-description export now covers consecutive 12-hour Berlin windows ending
+at 11:30 and 23:30, with a separate filename and permanent delivery claim for each.
+DST overnight windows contain 11 or 13 actual hours without overlap or gaps.
+No job matching, source, notification history or paid service changes.
