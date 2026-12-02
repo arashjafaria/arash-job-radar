@@ -341,3 +341,8 @@ The saved-description export now covers consecutive 12-hour Berlin windows endin
 at 11:30 and 23:30, with a separate filename and permanent delivery claim for each.
 DST overnight windows contain 11 or 13 actual hours without overlap or gaps.
 No job matching, source, notification history or paid service changes.
+
+Internship exclusions (2 December): standalone Intern/Internship role titles,
+structured internship employment types and explicit internship offers in text
+are rejected before any manual Telegram notification. Incidental past experience,
+international/internal wording and six-month durations alone do not trigger this rule.

@@ -2295,6 +2295,10 @@ def contract_status(
         + (description or "")
     ).lower()
 
+    from internship_policy import internship_reason
+    if internship_reason(description=description, employment_type=" ".join(values)):
+        return True, "Internship position excluded by user"
+
     reject_patterns = [
         r"\bpart[- ]time\b",
         r"\bteilzeit\b",
