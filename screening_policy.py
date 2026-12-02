@@ -3,6 +3,7 @@
 Specific exclusions precede title signals. Signals never create CV evidence or
 approve a job. Ambiguous neighbouring careers remain reviewable.
 """
+from internship_policy import internship_reason
 import json
 import re
 import unicodedata
@@ -108,10 +109,13 @@ def screen_job(title='', description='', requirements=(), tasks=()):
     flags = {name: hits for name, hits in flags.items() if hits}
     signals = [term for term, pattern in SIGNALS if pattern.search(title_low)]
     concerns = [name for name, patterns in BROAD.items() if any(p.search(title_low) for _, p in patterns)]
-    rejected, evidence = None, None
+    rejected = internship_reason(title, description)
+    evidence = title if rejected else None
     formal = [part for clause in clauses(description) + list(requirements or ())
               for part in re.split(r"\s+(?:and|und|but|aber)\s+", clause, flags=re.I)]
     for clause in formal:
+        if rejected:
+            break
         sentence = normalized(clause)
         if not is_binding(clause):
             continue

@@ -2,6 +2,7 @@
 import re
 
 from profile import EXCLUDE_WORDS
+from internship_policy import internship_reason
 
 
 TITLE_RULES = (
@@ -15,6 +16,8 @@ TITLE_RULES = (
 
 def excluded_title_reason(title):
     title = title or ''
+    if internship_reason(title):
+        return internship_reason(title)
     for pattern, reason in TITLE_RULES:
         if re.search(pattern, title, re.I):
             return reason
