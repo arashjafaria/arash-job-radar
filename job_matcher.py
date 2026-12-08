@@ -2308,8 +2308,6 @@ def contract_status(
         r"\bfreelance\b",
         r"\bfreelancer\b",
         r"\bself[- ]employed\b",
-        r"\barbeitnehmerüberlassung\b",
-        r"\barbeitnehmerueberlassung\b",
     ]
 
     for pattern in reject_patterns:
@@ -2321,6 +2319,14 @@ def contract_status(
                 True,
                 "Non-permanent or non-full-time contract detected",
             )
+
+    # Placement at a client does not establish a fixed-term employment contract.
+    # Keep explicit fixed-term/part-time exclusions above, but surface uncertainty.
+    if re.search(r"\barbeitnehmer(?:überlassung|ueberlassung)\b", full):
+        return (
+            False,
+            "Agency placement (Arbeitnehmerüberlassung); verify full-time hours and contract duration",
+        )
 
     positive_patterns = [
         r"\bfull[- ]time\b",
