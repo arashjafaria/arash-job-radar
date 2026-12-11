@@ -10,10 +10,10 @@ BEGIN
     RAISE EXCEPTION 'Unsupported Arash website workflow';
   END IF;
   SELECT decrypted_secret INTO github_token FROM vault.decrypted_secrets
-    WHERE name = 'github_job_radar_token' LIMIT 1;
+    WHERE name = 'github_kiarashjay_radar_token' LIMIT 1;
   IF github_token IS NULL THEN RAISE EXCEPTION 'Arash scheduler credential missing'; END IF;
   SELECT net.http_post(
-    url := 'https://api.github.com/repos/arashjafaria/arash-job-radar/actions/workflows/' || workflow_file || '/dispatches',
+    url := 'https://api.github.com/repos/kiarashjay/arash-job-radar/actions/workflows/' || workflow_file || '/dispatches',
     headers := jsonb_build_object('Authorization','Bearer ' || github_token,
       'Accept','application/vnd.github+json','Content-Type','application/json'),
     body := '{"ref":"main"}'::jsonb

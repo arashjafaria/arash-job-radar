@@ -346,3 +346,14 @@ Internship exclusions (2 December): standalone Intern/Internship role titles,
 structured internship employment types and explicit internship offers in text
 are rejected before any manual Telegram notification. Incidental past experience,
 international/internal wording and six-month durations alone do not trigger this rule.
+
+
+## Repository ownership and scheduler
+
+The repository moved to `kiarashjay/arash-job-radar` on 11 December 2026. The existing Supabase project, job records, saved descriptions, Telegram bot, and permanent notification reservations remain in place.
+
+Supabase dispatchers now use the dedicated Vault secret `github_kiarashjay_radar_token`. Its fine-grained GitHub token must belong to `kiarashjay`, include this repository, and grant **Actions: read and write**. Keep the token out of code, logs, chat and SQL history; add or update it using the Vault interface. The old Arash token and Maryam's separate scheduler credential are retained.
+
+`scripts/owner_transfer_schedule.sql` contains the four dispatcher definitions and checks that the new secret exists first. It does not enable cron jobs. After applying it, verify HTTP 204 for a non-posting daily export preview and confirm the resulting workflow succeeds before resuming the existing Arash cron jobs. Keep the original schedules, Berlin 11:30/23:30 export windows, notification history and duplicate protection.
+
+Rollback of a scheduler change: pause only the seven `arash-` cron jobs and restore the previous dispatcher definitions from migration history. After ownership transfer, the old token may lack access; verify the destination and token before resuming. Do not clear job history or delivery reservations, and do not pause or change Maryam's schedules.
