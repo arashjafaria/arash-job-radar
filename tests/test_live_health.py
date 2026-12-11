@@ -2,7 +2,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 from scripts.live_health import assess_log
-from scripts.daily_health import verify_runs
+from scripts.daily_health import verify_runs, WORKFLOWS
 
 
 class TestLiveSourceHealth(unittest.TestCase):
@@ -80,6 +80,14 @@ class TestDailyStatus(unittest.TestCase):
             self.sample_run(now-timedelta(minutes=2), "failure"),
             self.sample_run(now-timedelta(minutes=7), "failure"),
         ], now)
+        self.assertFalse(ok)
+
+    def test_company_source_between_four_hour_checks_is_not_stale(self):
+        now = datetime.now(timezone.utc)
+        runs = [self.sample_run(now - timedelta(hours=4))]
+        ok, _ = verify_runs(runs, now, WORKFLOWS["ferchau-radar.yml"])
+        self.assertTrue(ok)
+        ok, _ = verify_runs(runs, now, WORKFLOWS["linkedin-radar.yml"])
         self.assertFalse(ok)
 
     def test_no_recent_run_is_an_issue(self):

@@ -310,11 +310,16 @@ def load_existing(session):
     return rows
 
 
-def run(session, existing, max_pages=5, max_details=12, max_age_hours=24, pause=.4):
+def run(session, existing, max_pages=5, max_details=12, max_age_hours=24, pause=.4, prefer_public_feed=False):
     started = time.monotonic()
     jobs, pages, total = {}, 0, None
     transport = "website"
-    for number in range(1, max_pages + 1):
+    website_pages = range(1, max_pages + 1)
+    if prefer_public_feed:
+        jobs, pages = collect_public_feed(session, max_pages)
+        total, transport = len(jobs), "public_recruitment_feed"
+        website_pages = ()
+    for number in website_pages:
         response = session.get(search_url(number), timeout=25)
         if response.status_code == 403:
             # ALTEN's separate documented PUBLIC recruitment API, without login
@@ -355,6 +360,7 @@ def run(session, existing, max_pages=5, max_details=12, max_age_hours=24, pause=
         "listing_complete": len(jobs) >= total, "details_checked": detail_count,
         "existing_records_checked": len(existing), "detail_errors": errors,
         "decisions": dict(Counter(x["assessment"]["decision"] for x in results)),
+        "decision_reasons": dict(Counter(x["assessment"]["reason"] for x in results)),
         "duplicate_states": dict(Counter(x["duplicate_check"]["state"] for x in results)),
         "elapsed_seconds": round(time.monotonic() - started, 2),
         "telegram_messages_sent": 0, "database_writes": 0}
@@ -418,6 +424,8 @@ def main():
     parser.add_argument("--max-details", type=int, default=12)
     parser.add_argument("--max-age-hours", type=float, default=24)
     parser.add_argument("--post", action="store_true")
+    parser.add_argument("--website-first", action="store_true",
+                        help="Manual diagnostic only; default uses the working public recruitment feed")
     args = parser.parse_args()
     if args.max_pages < 1 or args.max_details < 1 or args.max_age_hours <= 0:
         parser.error("limits must be positive")
@@ -426,7 +434,8 @@ def main():
     with requests.Session() as session:
         session.headers["User-Agent"] = "ArashJobRadar/1.0 (ALTEN read-only pilot)"
         existing = json.loads(args.existing_jobs.read_text()) if args.existing_jobs else load_existing(session)
-        report = run(session, existing, args.max_pages, args.max_details, args.max_age_hours)
+        report = run(session, existing, args.max_pages, args.max_details, args.max_age_hours,
+                     prefer_public_feed=not args.website_first)
         if args.post:
             publish(report, session)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

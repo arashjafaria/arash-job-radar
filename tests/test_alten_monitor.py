@@ -56,6 +56,15 @@ class AltenPilotTests(unittest.TestCase):
         self.assertEqual('PUBLIC', params['destination'])
         self.assertEqual('de', params['country'])
 
+    def test_feed_preference_does_not_probe_the_blocked_website(self):
+        session = Mock()
+        session.get.return_value.json.return_value = {'totalFound': 1, 'content': [self.feed_item()]}
+        report = alten.run(session, [], max_age_hours=.001, pause=0, prefer_public_feed=True)
+        self.assertEqual('public_recruitment_feed', report['summary']['transport'])
+        self.assertEqual(1, session.get.call_count)
+        self.assertEqual(alten.PUBLIC_FEED, session.get.call_args.args[0])
+        self.assertEqual(1, sum(report['summary']['decision_reasons'].values()))
+
     def test_feed_detail_requires_both_sections_and_known_location(self):
         item = self.feed_item()
         candidate = alten.feed_candidate(item)

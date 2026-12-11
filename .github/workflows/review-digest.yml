@@ -2,7 +2,7 @@ name: Job Radar second-stage review
 
 on:
   workflow_dispatch:
-  # Supabase dispatches this workflow every 15 minutes (see scripts/review_schedule.sql).
+  # Supabase dispatches this workflow hourly (see scripts/review_schedule.sql).
 
 permissions:
   contents: read
@@ -48,4 +48,4 @@ jobs:
         with:
           name: radar-trial-${{ github.run_id }}
           path: run-metrics.json
-          retention-days: 30
+          retention-days: 7

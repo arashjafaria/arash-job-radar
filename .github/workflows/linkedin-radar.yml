@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       force_scan:
-        description: "Run LinkedIn immediately even outside the 15-minute cadence"
+        description: "Compatibility input; explicit dispatches always scan"
         required: false
         default: false
         type: boolean
@@ -20,6 +20,7 @@ concurrency:
 jobs:
   linkedin-radar:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     env:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -28,65 +29,31 @@ jobs:
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
 
     steps:
-      - name: Gate external five-minute dispatches to a 15-minute LinkedIn cadence
-        id: cadence
-        env:
-          FORCE_SCAN: ${{ github.event.inputs.force_scan }}
-        run: |
-          minute=$(date -u +%M)
-          minute=$((10#$minute))
-          if [ "$FORCE_SCAN" = "true" ] || (( minute % 15 == 0 )); then
-            echo "run_scan=true" >> "$GITHUB_OUTPUT"
-            echo "LinkedIn scan enabled at UTC minute $minute."
-          else
-            echo "run_scan=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping source requests at UTC minute $minute; next 15-minute boundary will scan."
-          fi
-
       - name: Checkout repository
-        if: steps.cadence.outputs.run_scan == 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python
-        if: steps.cadence.outputs.run_scan == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
       - name: Install dependencies
-        if: steps.cadence.outputs.run_scan == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4
 
       - name: Run LinkedIn Job Radar
-        if: steps.cadence.outputs.run_scan == 'true'
         run: |
           set -o pipefail
           python linkedin_monitor.py | tee linkedin_run.log
 
       - name: Verify LinkedIn searches returned usable results
-        if: steps.cadence.outputs.run_scan == 'true'
         run: python -m scripts.live_health linkedin linkedin_run.log
 
-      - name: Alert if a real LinkedIn scan fails
-        if: ${{ failure() && steps.cadence.outputs.run_scan == 'true' }}
-        env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          if [ -n "$BOT_TOKEN" ] && [ -n "$CHAT_ID" ]; then
-            curl --fail --silent --show-error --retry 2 \
-              --request POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
-              --data-urlencode "chat_id=${CHAT_ID}" \
-              --data-urlencode "text=⚠️ LinkedIn Job Radar source scan failed or was blocked. ${RUN_URL}"
-          else
-            echo "::warning::Telegram secrets not configured"
-          fi
-
       - name: Preserve trial metrics
-        if: ${{ always() && steps.cadence.outputs.run_scan == 'true' }}
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: radar-trial-${{ github.run_id }}
           path: run-metrics.json
-          retention-days: 30
+          retention-days: 7

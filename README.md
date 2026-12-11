@@ -4,14 +4,14 @@
 
 | Pipeline | GitHub workflow | Schedule | Telegram job alerts |
 |---|---|---|---|
-| BMW | `job-radar.yml` | External five-minute dispatcher | Yes, for eligible matches |
-| LinkedIn | `linkedin-radar.yml` | External five-minute dispatcher, internally gated to real scans every 15 minutes | Yes, for eligible matches |
+| BMW | `job-radar.yml` | External hourly dispatcher at minute 02 | Yes, for eligible matches |
+| LinkedIn | `linkedin-radar.yml` | External dispatcher every 30 minutes; each dispatch scans | Yes, for eligible matches |
 | StepStone | `market-radar.yml` | Mondays 06:00 UTC, or safe manual dry run | **No** — dry run only |
-| Indeed + XING | `job-boards.yml` | External hourly dispatcher at minute 09 | Yes, after live access/description validation |
-| ALTEN | `alten-pilot.yml` | External hourly dispatcher at minute 17 | Yes, for eligible matches |
-| FERCHAU | `ferchau-radar.yml` | External hourly dispatcher at minute 27 | Yes, for eligible matches |
+| XING (Indeed manual only) | `job-boards.yml` | External hourly dispatcher at minute 09 | Yes, one scan with validated descriptions |
+| ALTEN | `alten-pilot.yml` | Every four hours at minute 17 UTC | Yes, for eligible matches |
+| FERCHAU | `ferchau-radar.yml` | Every four hours at minute 27 UTC | Yes, for eligible matches |
 | Regression & independent source health | `quality-gates.yml` | Every relevant code change and daily 05:45 UTC | Only on daily failure |
-| Second-stage review | `review-digest.yml` | Supabase dispatcher every 15 minutes | Only never-notified opportunities, through permanent reservations |
+| Second-stage review | `review-digest.yml` | Supabase dispatcher hourly at minute 13 | Only never-notified opportunities, through permanent reservations |
 
 The legacy `public_sources_monitor.py` is deliberately absent from the BMW workflow and is also disabled by default. Do **not** re-enable it as a shortcut: it is an obsolete second implementation.
 
@@ -38,7 +38,7 @@ Priority is stored inside existing decision evidence in the same write, with
 no extra source request. The queue reads compact metadata for at most 100
 ranked, 25 oldest, and 25 historical candidates; no full descriptions are
 downloaded for sorting. Unused slots are shared. Jobs outside the batch or
-time budget stay queued for the next 15-minute run. There is no daily review cap.
+time budget stay queued for the next hourly run. There is no daily review cap.
 After deploying the workflow, run `scripts/review_schedule.sql` in the existing
 Supabase project to install/update its named dispatcher. GitHub workflow
 concurrency prevents overlapping review workers; notification reservations are
@@ -87,7 +87,7 @@ tests, set `RADAR_TEST_DATABASE_URL` to an **empty disposable database** and ins
 
 - BMW and LinkedIn workflows now fail when actual source activity is missing or their evidence of a successful scan is absent. The separate daily quality workflow checks recent production runs and issues at most one scheduled health alert per day.
 - LinkedIn local discovery is scoped to Munich with a 100-mile (~161 km) radius so Germany-wide first-page results do not crowd local vacancies out. A separate Germany-wide remote-filter sample runs once per hour.
-- LinkedIn HTTP 429 handling now honors `Retry-After` when numeric, retries once with a capped wait, and stops the local scan after two persistent 429 responses. A single persistent 429 remains degraded-but-usable; broader blocking is a hard failure and triggers a Telegram health alert.
+- LinkedIn HTTP 429 handling now honors `Retry-After` when numeric, retries once with a capped wait, and stops the local scan after two persistent 429 responses. A single persistent 429 remains degraded-but-usable; broader blocking is a hard failure reported by the consolidated daily health check.
 - Supabase stores matching decisions and evidence independently of delivery history. All job producers use a permanent transactional notification reservation.
 - Every tracked job ID is reserved before Telegram is contacted; matching updates never erase notification history. Long job messages are compacted to one message with a vacancy link, avoiding repeat multipart posts after partial failure.
 - Real websites may change markup, apply rate limits, or restrict automated access. A green workflow means the health gate passed; it does not establish that matching recommendations are perfect.
@@ -100,16 +100,16 @@ GitHub Actions secrets used by the live/dry-run workflows: `BOT_TOKEN`, `CHAT_ID
 ## ALTEN website radar
 
 The independent `alten-pilot.yml` workflow checks the English ALTEN job board
-hourly at minute 17, using Munich coordinates and a 25 km radius. It also runs
+every four hours at minute 17 UTC, using Munich coordinates and a 25 km radius. It also runs
 on deployment and can be started manually. Existing LinkedIn/BMW collectors
 continue independently.
 
-If the website returns HTTP 403 to a cloud runner, the collector uses ALTEN's
+The CLI now directly uses ALTEN's
 documented public SmartRecruiters Posting API (`destination=PUBLIC`, Germany).
 Coordinates enforce the same 25 km radius; missing coordinates are excluded.
 Pagination must complete, and full task/qualification sections are required.
 The public feed provides exact release timestamps and the same posting/reference
-IDs as website jobs. No login, private postings or challenge bypass is used.
+IDs as website jobs. `--website-first` retains the old website-first path for an intentional manual diagnostic. No login, private postings or challenge bypass is used.
 
 `python alten_monitor.py` remains a read-only preview. `--post` enables production
 with live Supabase history and the fixed 24-hour cutoff. Historical snapshots or
@@ -216,9 +216,9 @@ it preserves identity and does not allow retrying any attempted notification.
 
 Initial deployment verification: XING passed the GitHub live-description gate
 and entered production assessment. Indeed's GitHub runner was blocked, despite
-successful local access, so its production step stayed off. The hourly source
-check remains configured and stops after the first HTTP 403/429; it will not
-attempt a challenge bypass. Indeed cannot be described as a working live feed
+successful local access, so its production step stayed off. Automatic Indeed requests are now paused after repeated GitHub-runner HTTP 403 responses.
+An intentional manual run may select `indeed` (use `post=false` for an access check);
+it stops after the first HTTP 403/429 and does not attempt a challenge bypass. Indeed cannot be described as a working live feed
 until a server run passes. An approved alternative input such as the user's
 Indeed email alerts would require a separately configured server mail connection.
 
@@ -227,7 +227,7 @@ Indeed email alerts would require a separately configured server mail connection
 The existing twenty LinkedIn queries are retained, with one additional query in
 each rotating group: AI Integration Engineer, Engineering Automation Engineer,
 AI Application Engineer Automotive, and Vehicle Engineering Automation. This is
-six local searches per 15-minute scan, each new query once per hour, with the
+six local searches per 30-minute scan, all four groups covered every two hours, with the
 same Germany/Munich discovery scope and source rate-limit policy. First-page
 searches are still a bounded sample; this does not promise complete coverage.
 The health gate now expects six local search responses.
@@ -357,3 +357,47 @@ Supabase dispatchers now use the dedicated Vault secret `github_kiarashjay_radar
 `scripts/owner_transfer_schedule.sql` contains the four dispatcher definitions and checks that the new secret exists first. It does not enable cron jobs. After applying it, verify HTTP 204 for a non-posting daily export preview and confirm the resulting workflow succeeds before resuming the existing Arash cron jobs. Keep the original schedules, Berlin 11:30/23:30 export windows, notification history and duplicate protection.
 
 Rollback of a scheduler change: pause only the seven `arash-` cron jobs and restore the previous dispatcher definitions from migration history. After ownership transfer, the old token may lack access; verify the destination and token before resuming. Do not clear job history or delivery reservations, and do not pause or change Maryam's schedules.
+
+## Source usage review — 11 December 2026
+
+The routine dispatch budget is **134 Actions runs/day**, down from 746 (about
+82% fewer), excluding CI, manual checks and the weekly StepStone dry run.
+The report cron wakes hourly in Supabase but dispatches only two GitHub runs,
+at 11:30 and 23:30 Europe/Berlin; DST handling is unchanged.
+
+Deploy these workflows, then apply `scripts/source_schedule.sql` to the existing
+scheduler project. Revert this commit and apply `scripts/source_schedule_rollback.sql`
+to restore the former cadence. Neither script changes active states, credentials,
+Maryam's schedules, job filters, saved evidence or permanent delivery claims.
+
+| Source | Evidence checked | Routine policy |
+|---|---|---|
+| LinkedIn | Recent real scan stopped after persistent 429s; 1,514 confirmed deliveries in history | 30-minute scans; existing capped retry and in-scan circuit breaker retained; failure stays visible in Actions and daily health |
+| XING | Latest sample: nine successful searches, 146 cards; 52 confirmed deliveries in history | Hourly; scan once instead of a separate validation pass plus a second production scan |
+| Indeed | Repeated GitHub HTTP 403; zero descriptions in latest sample | No automatic requests; explicit manual access check only |
+| BMW | Latest sample read 45 cards, bridge/sync passed; no new cards; zero direct confirmed deliveries | Hourly; retain discovery and existing filters |
+| ALTEN | Public recruitment feed works: 16 cards, all rejected; two confirmed direct deliveries | Every four hours; use the working public feed directly and include decision reasons in summary |
+| FERCHAU | Latest listing accessible, no details needed in current window; ten confirmed direct deliveries (latest 8 December) | Every four hours; count listing skips in summary |
+| StepStone | Weekly validation workflow remains dry run | Weekly diagnostic only; not a current production Telegram source |
+
+These delivery counts cover retained history, not jobs found today. LinkedIn/XING
+can already deliver the same employer vacancy, so direct feeds may correctly hold
+a duplicate. No alert does not itself mean a source is blocked. No filters were
+relaxed and no old vacancies were reposted.
+
+The job-board worker evaluates readable candidates even if another query fails;
+its existing incomplete-scan exit still marks the workflow failed. This preserves
+partial coverage without turning failures green. Indeed's manual access failure
+cannot block the independently running XING worker.
+
+Standard hosted runners on this public repository remain free. There is no daily
+free-compute counter to exhaust. Artifact/cache storage is separate; new diagnostic
+artifacts are retained seven days instead of 14/30. Existing artifacts are not
+removed. No paid runners, proxies, AI calls or services are enabled. Billing rules:
+https://docs.github.com/en/billing/concepts/product-billing/github-actions
+
+All health freshness limits match the new cadence. Repeated LinkedIn failures
+remain visible, while the existing consolidated daily health message replaces the
+per-scan Telegram failure message. Job notifications and the half-day TXT reports
+are unaffected by that reporting change. Continued 429s would warrant a longer
+LinkedIn interval; reduced cadence cannot guarantee the source will accept requests.
