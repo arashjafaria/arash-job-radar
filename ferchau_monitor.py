@@ -153,6 +153,7 @@ def duplicate(job, existing):
 
 def run(session, existing, max_pages=20, pause=.2):
     jobs, seen, complete = [], set(), False
+    skipped = Counter()
     cutoff = datetime.now(timezone.utc).timestamp() - 86400
     previous = float("inf")
     for page in range(max_pages):
@@ -174,9 +175,15 @@ def run(session, existing, max_pages=20, pause=.2):
             seen.add(str(item["id"]))
             if edited < cutoff:
                 boundary = True
+                skipped["older_listing"] += 1
                 continue
             job = candidate(item)
-            if not job or excluded_title_reason(job["title"]) or delivery_block_reason(job):
+            if not job:
+                skipped["outside_country_or_employment_type"] += 1
+                continue
+            reason = excluded_title_reason(job["title"]) or delivery_block_reason(job)
+            if reason:
+                skipped[str(reason)] += 1
                 continue
             job = fetch_details(session, job)
             decision, evidence, score = assess(job)
@@ -190,7 +197,7 @@ def run(session, existing, max_pages=20, pause=.2):
     if not complete:
         raise ValueError("Page limit reached before fresh window complete; no publication")
     return {"summary": {"mode": "dry_run", "pages": page+1, "listing_rows": len(seen),
-        "details_checked": len(jobs), "decisions": dict(Counter(j["decision"] for j in jobs)),
+        "details_checked": len(jobs), "listing_skips": dict(skipped), "decisions": dict(Counter(j["decision"] for j in jobs)),
         "duplicate_holds": sum(j["duplicate"] for j in jobs), "messages_sent": 0}, "jobs": jobs}
 
 

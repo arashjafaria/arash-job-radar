@@ -84,6 +84,7 @@ class FerchauTests(unittest.TestCase):
         session.get.return_value.text = html(items)
         report = f.run(session, [], pause=0)
         self.assertEqual(0, report["summary"]["details_checked"])
+        self.assertEqual(2, sum(report["summary"]["listing_skips"].values()))
         self.assertEqual(1, session.get.call_count)
 
     def test_repeated_pages_abort_before_publication(self):

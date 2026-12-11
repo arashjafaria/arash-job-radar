@@ -12,7 +12,8 @@ on:
       - "job_matcher.py"
       - "profile.py"
       - "supabase_store.py"
-      - "scripts/**"
+      - "scripts/market_health.py"
+      - "scripts/weekly_report.py"
       - ".github/workflows/market-radar.yml"
 
 permissions:
@@ -71,7 +72,7 @@ jobs:
             market_health.json
             market_audit.jsonl
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
 
       - name: Weekly StepStone dry-run summary
         if: ${{ github.event_name == 'schedule' }}

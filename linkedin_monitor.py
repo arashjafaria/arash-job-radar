@@ -104,15 +104,18 @@ SEARCH_QUERY_GROUPS = [
     ],
 ]
 
-# The external dispatcher still fires every five minutes, but the workflow now
-# gates real LinkedIn scans to 15-minute boundaries. Rotate one local query
-# group per real scan so all four groups are covered once per hour.
-LOCAL_SCAN_INTERVAL_SECONDS = 900
+# One real scan every 30 minutes. Use the same slot for query rotation so
+# reducing the dispatcher cadence cannot permanently skip half the groups.
+LOCAL_SCAN_INTERVAL_SECONDS = 1800
 
-SEARCH_QUERIES = SEARCH_QUERY_GROUPS[
-    int(time.time() // LOCAL_SCAN_INTERVAL_SECONDS)
-    % len(SEARCH_QUERY_GROUPS)
-]
+
+def search_rotation(timestamp, group_count):
+    slot = int(timestamp // LOCAL_SCAN_INTERVAL_SECONDS)
+    return slot % group_count, slot % 2 == 0
+
+
+_query_group, RUN_REMOTE_SEARCH = search_rotation(time.time(), len(SEARCH_QUERY_GROUPS))
+SEARCH_QUERIES = SEARCH_QUERY_GROUPS[_query_group]
 
 # Search locally first instead of letting Germany-wide first-page results
 # crowd Munich-area vacancies out before our location filter sees them.
@@ -129,13 +132,6 @@ REMOTE_SEARCH_QUERIES = [
     "ADAS Test Engineer",
     "Software Test Engineer",
 ]
-REMOTE_SCAN_EVERY_LOCAL_RUNS = 4
-RUN_REMOTE_SEARCH = (
-    int(time.time() // LOCAL_SCAN_INTERVAL_SECONDS)
-    % REMOTE_SCAN_EVERY_LOCAL_RUNS
-    == 0
-)
-
 # Last 24 hours
 FRESH_SECONDS = 86400
 

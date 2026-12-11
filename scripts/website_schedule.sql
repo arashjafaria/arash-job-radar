@@ -25,7 +25,7 @@ REVOKE ALL ON FUNCTION radar_scheduler.dispatch_arash_website(text) FROM PUBLIC,
 -- LinkedIn/BMW/review/Maryam dispatchers and all histories remain untouched.
 SELECT cron.schedule('arash-indeed-xing', '9 * * * *',
   $$SELECT radar_scheduler.dispatch_arash_website('job-boards.yml');$$);
-SELECT cron.schedule('arash-alten-website', '17 * * * *',
+SELECT cron.schedule('arash-alten-website', '17 */4 * * *',
   $$SELECT radar_scheduler.dispatch_arash_website('alten-pilot.yml');$$);
-SELECT cron.schedule('arash-ferchau-website', '27 * * * *',
+SELECT cron.schedule('arash-ferchau-website', '27 */4 * * *',
   $$SELECT radar_scheduler.dispatch_arash_website('ferchau-radar.yml');$$);

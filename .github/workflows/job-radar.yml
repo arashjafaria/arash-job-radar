@@ -14,6 +14,7 @@ concurrency:
 jobs:
   check-bmw-jobs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     env:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -54,4 +55,4 @@ jobs:
         with:
           name: radar-trial-${{ github.run_id }}
           path: run-metrics.json
-          retention-days: 30
+          retention-days: 7

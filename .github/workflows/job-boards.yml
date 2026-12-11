@@ -1,7 +1,12 @@
-name: Arash Indeed and XING
+name: Arash XING (Indeed manual only)
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: Indeed is paused after repeated HTTP 403; use only for an intentional manual access check
+        type: choice
+        default: xing
+        options: [xing, indeed, both]
       post:
         description: Send eligible new jobs through permanent duplicate protection
         type: boolean
@@ -19,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [indeed, xing]
+        source: ${{ fromJSON(inputs.source == 'both' && '["indeed","xing"]' || inputs.source == 'indeed' && '["indeed"]' || '["xing"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -33,21 +38,22 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install -r requirements.txt
-      - name: Validate live search and descriptions without posting
-        run: python job_boards_monitor.py --source ${{ matrix.source }} --max-details 5 --output board_validation.json
-      - name: Assess and publish eligible new jobs
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.post }}
-        run: python job_boards_monitor.py --source ${{ matrix.source }} --post --output board_production.json
+      - name: Scan and assess each source once
+        env:
+          POST_JOBS: ${{ github.event_name != 'workflow_dispatch' || inputs.post }}
+        run: |
+          args=()
+          if [ "$POST_JOBS" = "true" ]; then args+=(--post); fi
+          python job_boards_monitor.py --source ${{ matrix.source }} "${args[@]}" --output board_audit.json
       - name: Preserve source decisions and health
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: board-${{ matrix.source }}-${{ github.run_id }}
           path: |
-            board_validation.json
-            board_production.json
+            board_audit.json
             run-metrics.json
-          retention-days: 30
+          retention-days: 7
       - name: Source summary
         if: always()
         run: |
@@ -55,7 +61,7 @@ jobs:
           import json, os
           from pathlib import Path
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
-              for path in ('board_validation.json', 'board_production.json'):
+              for path in ('board_audit.json',):
                   if Path(path).exists():
                       data = json.loads(Path(path).read_text())
                       out.write('### ' + data['source'] + ' ' + data['mode'] + '\n\n')

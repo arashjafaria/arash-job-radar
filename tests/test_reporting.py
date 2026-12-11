@@ -14,6 +14,14 @@ from scripts import weekly_report
 from scripts import review_digest
 
 
+class TestSearchRotation(unittest.TestCase):
+    def test_half_hour_runs_cover_all_query_groups_even_with_startup_delay(self):
+        start = 0
+        plans = [linkedin.search_rotation(start + n * 1800 + 90, 4) for n in range(4)]
+        self.assertEqual({0, 1, 2, 3}, {group for group, _ in plans})
+        self.assertEqual([True, False, True, False], [remote for _, remote in plans])
+
+
 class TestLiveHealthParsing(unittest.TestCase):
     VALID = "Dry run: True\\nSTEPSTONE | candidates: 25 | checked: 12 | sent: 2\\n"
 

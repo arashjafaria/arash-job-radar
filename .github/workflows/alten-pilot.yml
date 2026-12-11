@@ -35,7 +35,7 @@ jobs:
         with:
           name: alten-pilot-${{ github.run_id }}
           path: alten_audit.json
-          retention-days: 14
+          retention-days: 7
 
       - name: Preserve trial metrics
         if: always()
@@ -43,4 +43,4 @@ jobs:
         with:
           name: radar-trial-${{ github.run_id }}
           path: run-metrics.json
-          retention-days: 30
+          retention-days: 7

@@ -1,9 +1,17 @@
-"""Once-daily independent verification of the existing five-minute live workflows."""
+"""Once-daily independent verification of the production workflows at their configured cadences."""
 import os
 from datetime import datetime, timezone
 import requests
 
-WORKFLOWS = ("job-radar.yml", "linkedin-radar.yml", "alten-pilot.yml", "ferchau-radar.yml", "job-boards.yml")
+# Cadence plus startup/runtime grace. No false stale alarms between 4-hour scans.
+WORKFLOWS = {
+    "job-radar.yml": 150,
+    "linkedin-radar.yml": 90,
+    "alten-pilot.yml": 330,
+    "ferchau-radar.yml": 330,
+    "job-boards.yml": 150,
+    "review-digest.yml": 150,
+}
 
 
 def verify_runs(runs, now, max_age_minutes=45):
@@ -34,7 +42,7 @@ def main():
         )
         response.raise_for_status()
         good, explanation = verify_runs(response.json().get("workflow_runs", []), now,
-                                        45 if workflow in {"job-radar.yml", "linkedin-radar.yml"} else 90)
+                                        WORKFLOWS[workflow])
         print(workflow, explanation)
         if not good:
             errors.append(workflow + ": " + explanation)
